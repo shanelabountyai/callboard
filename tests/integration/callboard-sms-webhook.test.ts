@@ -61,4 +61,25 @@ describe('SMS webhook', () => {
     expect(await r2.text()).toContain('<Message>You will get event texts again.</Message>');
     expect((await db.person.findUniqueOrThrow({ where: { id: tom.id } })).smsOptOut).toBe(false);
   });
+
+  it('a replayed MessageSid is answered silently and changes nothing (K9); a signed text without one is refused', async () => {
+    const org = await makeOrg();
+    const tom = await db.person.create({ data: { orgId: org.id, name: 'Tom Alvarez', mobile: '+15550100006', kind: 'volunteer' } });
+    const { POST, appUrl } = await route(TOKEN);
+    const url = `${appUrl}/api/sms/inbound`;
+    const stop = { From: tom.mobile, Body: 'STOP', MessageSid: 'SM-replay-1' };
+    const start = { From: tom.mobile, Body: 'START', MessageSid: 'SM-replay-2' };
+    await post(POST, stop, twilioSignature(url, stop, TOKEN));
+    await post(POST, start, twilioSignature(url, start, TOKEN));
+    expect((await db.person.findUniqueOrThrow({ where: { id: tom.id } })).smsOptOut).toBe(false);
+
+    const replay = await post(POST, stop, twilioSignature(url, stop, TOKEN)); // the captured STOP, byte for byte
+    expect(replay.status).toBe(200);
+    expect(await replay.text()).toBe('<?xml version="1.0" encoding="UTF-8"?><Response></Response>');
+    expect((await db.person.findUniqueOrThrow({ where: { id: tom.id } })).smsOptOut).toBe(false);
+
+    const noSid = { From: tom.mobile, Body: 'STOP' };
+    expect((await post(POST, noSid, twilioSignature(url, noSid, TOKEN))).status).toBe(400);
+    expect((await db.person.findUniqueOrThrow({ where: { id: tom.id } })).smsOptOut).toBe(false);
+  });
 });
