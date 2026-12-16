@@ -1,5 +1,13 @@
 # NEXT
 
+## Accepted risk 2026-12-14, branch `docs/accepted-risk-rows`
+- **D-3 (2026-12-14, owner decision 2026-12-08): person pages (`/p/[token]`) keep the global
+  `strict-origin-when-cross-origin` Referrer-Policy, not `no-referrer`.** Another site gets the origin at most, never the
+  path, so the token does not leave the site. A same-origin request from a person page does carry the full URL.
+  `no-referrer` makes browsers send `Origin: null` on the page's own form POST, and the same-origin guard refuses that
+  (`next.config.ts`). Share pages (`/s/*`) post no forms and stay `no-referrer`. Revisit if a person page links to another
+  site with a full-URL policy, or anything starts logging the Referer header.
+
 ## Planner gate 2026-11-26, branch `security/planner-gate-2026-11-26` (replaces PR #17)
 - **D-2 (2026-11-26): the planner surface is an allow-list, `PLANNER_ROLES` = owner, admin, member** (`src/lib/planner.ts`).
   Foundation v1.3.0's `scorekeeper` (core D-21, `results.write` only) has no results to keep in Callboard, so it is
