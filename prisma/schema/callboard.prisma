@@ -486,3 +486,11 @@ model Swap {
   @@index([fromId])
   @@index([toId])
 }
+
+/// Twilio MessageSids already handled (audit K9): a signed inbound text is accepted once, so a captured request
+/// cannot be replayed. Global: the sid arrives before the sender's number resolves to any org.
+// ponytail: never swept; one row per inbound text. Add a sweep to /api/cron if volume ever matters.
+model InboundSms {
+  sid        String   @id // SM…
+  receivedAt DateTime @default(now()) @db.Timestamptz(6)
+}
